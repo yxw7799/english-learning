@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>五年级英语单词通关 v2.2.2</title>
+    <style>
+        :root { --primary: #0284c7; --success: #22c55e; --danger: #ef4444; --warning: #f59e0b; --test: #7c3aed; }
+        body { font-family: -apple-system, 'PingFang SC', sans-serif; background: #f1f5f9; margin: 0; padding: 10px; display: flex; flex-direction: column; align-items: center; }
+        .card { background: white; width: 100%; max-width: 500px; border-radius: 20px; box-shadow: 0 8px 20px rgba(0,0,0,0.05); padding: 15px; margin-bottom: 15px; box-sizing: border-box; }
+        
+        /* 导航 */
+        .nav { display: flex; gap: 8px; margin-bottom: 10px; width: 100%; max-width: 500px; }
+        .nav-btn { flex: 1; padding: 12px 5px; border: none; border-radius: 12px; background: #e2e8f0; cursor: pointer; font-size: 14px; font-weight: bold; }
+        .nav-btn.active { background: var(--primary); color: white; }
+
+        /* 看板 */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .score-box { background: #fff1f2; color: #e11d48; padding: 8px 18px; border-radius: 25px; font-weight: bold; font-size: 22px; border: 2px solid #fecdd3; }
+        .timer-box { font-size: 12px; color: #64748b; line-height: 1.4; }
+
+        /* 答题 */
+        #q-box { text-align: center; min-height: 360px; }
+        #cn-hint { font-size: 32px; font-weight: 900; color: #1e293b; }
+        #mnem-tip { background: #fffbeb; color: #92400e; padding: 10px; border-radius: 10px; font-size: 13px; margin: 10px auto; width: 90%; border: 1px dashed #f59e0b; line-height: 1.4; }
+        .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px 0; }
+        .tile { padding: 12px 18px; background: white; border: 2px solid #bae6fd; border-radius: 12px; font-weight: bold; font-size: 18px; box-shadow: 0 4px 0 #bae6fd; }
+        input { width: 90%; padding: 15px; font-size: 24px; border: 3px solid #cbd5e0; border-radius: 15px; text-align: center; outline: none; }
+        
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .item-box { border: 1px solid #e2e8f0; border-radius: 15px; padding: 12px; text-align: center; background: #fafafa; }
+        .log-box { font-size: 12px; color: #444; background: #f1f5f9; padding: 10px; border-radius: 10px; margin-top: 5px; max-height: 150px; overflow-y: auto; border: 1px solid #e2e8f0; line-height: 1.5; }
+
+        .btn-main { width: 100%; padding: 16px; border: none; border-radius: 50px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 10px; color: white; }
+        .btn-blue { background: var(--primary); box-shadow: 0 4px 0 #0369a1; }
+        .btn-purple { background: var(--test); box-shadow: 0 4px 0 #5b21b6; }
+        
+        .hidden { display: none; }
+        .version { font-size: 10px; color: #cbd5e0; margin-top: 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="nav">
+    <button class="nav-btn active" onclick="showPage('study')">📖 练习</button>
+    <button class="nav-btn" onclick="showPage('vault')">🏆 荣誉墙</button>
+    <button class="nav-btn" onclick="showPage('shop')">🎁 商城</button>
+    <button id="nav-parent" class="nav-btn hidden" onclick="showPage('parent')">🔐 管理</button>
+</div>
+
+<div class="card">
+    <div class="header">
+        <div class="timer-box">⏳ 今日: <span id="today-min">0</span> 分<br>📊 累计: <span id="total-hr">0</span> 时</div>
+        <div class="score-box">⭐ <span id="ui-score">0</span></div>
+    </div>
+
+    <div id="page-study">
+        <select id="unit-sel" onchange="initUnit()" style="width:100%; padding:12px; border-radius:12px; border:1px solid #ddd; margin-bottom:15px; font-size:16px;"></select>
+        <div id="q-box">
+            <div id="mode-ui" style="font-size:12px; color:var(--test); font-weight:bold; margin-bottom:5px;">练习模式</div>
+            <div id="cn-hint">请选择单元</div>
+            <div id="mnem-tip"></div>
+            <div id="stars" style="color:#fbbf24; font-size:20px; margin-bottom:5px;"></div>
+            <div id="word-ui" style="font-size:38px; font-weight:bold; color:var(--primary); min-height:45px;" onclick="speakCur()"></div>
+            <div id="learn-tiles" class="tiles"></div>
+            <div id="test-area" class="hidden">
+                <input type="text" id="user-in" placeholder="拼写单词" autocomplete="off" onkeyup="if(event.key==='Enter') doCheck()">
+                <div id="feedback" style="margin-top:12px; font-size:14px;"></div>
+            </div>
+            <button class="btn-main btn-blue" id="btn-next" onclick="handleBtn()">开始</button>
+            <button class="btn-main btn-purple" id="btn-exam" onclick="startExam()">开启周考挑战</button>
+        </div>
+    </div>
+
+    <div id="page-vault" class="hidden">
+        <h3 style="margin-top:0;">🏆 荣誉殿堂 (3星单词)</h3>
+        <div id="vault-grid" class="grid-3"></div>
+    </div>
+
+    <div id="page-shop" class="hidden">
+        <h3 style="margin-top:0;">🎁 积分兑换</h3>
+        <div class="grid-2" id="shop-container"></div>
+    </div>
+
+    <div id="page-parent" class="hidden">
+        <div style="background:#f8fafc; padding:15px; border-radius:15px; border:1px dashed #ccc; margin-bottom:15px;">
+            <strong>上架商品</strong>
+            <input type="text" id="p-name" placeholder="名称" style="width:100%; margin:8px 0; padding:10px; box-sizing:border-box;">
+            <input type="number" id="p-price" placeholder="积分" style="width:100%; margin-bottom:8px; padding:10px; box-sizing:border-box;">
+            <button class="btn-main btn-blue" style="padding:10px; font-size:14px;" onclick="addShopItem()">立即上架</button>
+        </div>
+        
+        <strong style="color:var(--primary)">📊 考试历史记录</strong>
+        <div id="exam-logs-list" class="log-box"></div>
+
+        <strong style="display:block; margin-top:15px;">📦 商品下架</strong>
+        <div id="admin-shop-list" class="log-box"></div>
+
+        <strong style="display:block; margin-top:15px;">📜 兑换账本</strong>
+        <div id="buy-logs" class="log-box"></div>
+    </div>
+</div>
+
+<div class="version" onclick="versionClick()">v2.2.2</div>
+
+<script>
+    // --- 词库 ---
+    const DICT = {
+        "Unit 1 Cinderella": [
+            {en:"prince", cn:"王子", p:["prin","ce"], t:"王子穿着丝(ce)绸。"},
+            {en:"fairy", cn:"仙女", p:["fai","ry"], t:"仙女很美(fair)。"},
+            {en:"because", cn:"因为", p:["be","cau","se"], t:"au发‘噢’音。"},
+            {en:"finally", cn:"最后", p:["fi","nal","ly"], t:"fi-nal-ly。"},
+            {en:"mushroom", cn:"蘑菇", p:["mush","room"], t:"在房间(room)里种蘑菇。"}
+        ],
+        "Unit 4 Doctor": [
+            {en:"headache", cn:"头痛", p:["head","ache"], t:"head+ache(痛)。"},
+            {en:"medicine", cn:"药", p:["med","i","ci","ne"], t:"med-i-ci-ne。"}
+        ],
+        "Unit 8 Birthday": [
+            {en:"January", cn:"一月", p:["Jan","u","ary"], t:"Jan-u-ary。"},
+            {en:"February", cn:"二月", p:["Feb","ru","ary"], t:"中间是ru。"},
+            {en:"twelfth", cn:"第十二", p:["twel","fth"], t:"ve变f加th。"}
+        ]
+    };
+
+    // --- 初始化数据 ---
+    let score = parseInt(localStorage.getItem('f5_score') || 0);
+    let progress = JSON.parse(localStorage.getItem('f5_prog') || "{}");
+    let shopItems = JSON.parse(localStorage.getItem('f5_shop_v2') || '[{"name":"玩手机15分钟","price":150}]');
+    let buyLogs = JSON.parse(localStorage.getItem('f5_logs') || "[]");
+    let examLogs = JSON.parse(localStorage.getItem('f5_exams_final') || "[]");
+    let timeLog = JSON.parse(localStorage.getItem('f5_time') || "{}");
+
+    let curWord = null, isExam = false, examQueue = [], examWrongs = [], vCount = 0;
+
+    // --- 导航与管理入口 ---
+    function versionClick() {
+        vCount++;
+        if(vCount >= 5) {
+            let pw = prompt("输入密码：");
+            if(pw === "666666") {
+                document.getElementById('nav-parent').classList.remove('hidden');
+                alert("家长模式已开启");
+            }
+            vCount = 0;
+        }
+    }
+
+    function showPage(p) {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        if(event) event.target.classList.add('active');
+        ['page-study','page-vault','page-shop','page-parent'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        document.getElementById('page-'+p).classList.remove('hidden');
+        if(p === 'vault') renderVault();
+        if(p === 'shop') renderShop();
+        if(p === 'parent') renderAdmin();
+    }
+
+    // --- 核心更新函数 ---
+    function syncAll() {
+        document.getElementById('ui-score').innerText = score;
+        localStorage.setItem('f5_score', score);
+        localStorage.setItem('f5_prog', JSON.stringify(progress));
+        localStorage.setItem('f5_exams_final', JSON.stringify(examLogs));
+        localStorage.setItem('f5_shop_v2', JSON.stringify(shopItems));
+        localStorage.setItem('f5_logs', JSON.stringify(buyLogs));
+    }
+
+    // --- 管理渲染 ---
+    function renderAdmin() {
+        document.getElementById('exam-logs-list').innerHTML = examLogs.length ? examLogs.slice().reverse().map(l => `<div style="border-bottom:1px solid #eee; padding:5px 0;">${l}</div>`).join('') : "暂无历史";
+        document.getElementById('admin-shop-list').innerHTML = shopItems.map((it, idx) => `<div style="display:flex; justify-content:space-between; padding:5px 0;"><span>${it.name}(${it.price})</span><span style="color:red;cursor:pointer;" onclick="delShopItem(${idx})">[下架]</span></div>`).join('');
+        document.getElementById('buy-logs').innerHTML = buyLogs.length ? buyLogs.slice().reverse().join('<br>') : "暂无记录";
+    }
+
+    function addShopItem() {
+        const n = document.getElementById('p-name').value;
+        const p = parseInt(document.getElementById('p-price').value);
+        if(n && p) {
+            shopItems.push({name:n, price:p});
+            syncAll(); renderAdmin();
+            document.getElementById('p-name').value=""; document.getElementById('p-price').value="";
+            alert("已上架");
+        }
+    }
+
+    function delShopItem(idx) {
+        shopItems.splice(idx, 1);
+        syncAll(); renderAdmin();
+    }
+
+    function buyItem(idx) {
+        if(score < shopItems[idx].price) return alert("积分不足");
+        if(confirm("确定兑换？")) {
+            score -= shopItems[idx].price;
+            buyLogs.push(`${new Date().toLocaleString()}: 兑换 ${shopItems[idx].name}`);
+            syncAll(); renderShop();
+            alert("兑换成功！");
+        }
+    }
+
+    // --- 练习与考试 ---
+    function renderVault() {
+        const grid = document.getElementById('vault-grid'); grid.innerHTML = "";
+        Object.values(DICT).flat().forEach(w => {
+            if((progress[w.en]?.lv || 0) >= 3) {
+                grid.innerHTML += `<div style="background:#f0fdf4; padding:8px; border-radius:10px; text-align:center; font-size:11px; border:1px solid #bbf7d0;"><b>${w.en}</b><br>${w.cn}</div>`;
+            }
+        });
+    }
+
+    function nextQuestion() {
+        if(isExam) {
+            if(examQueue.length === 0) return finishExam();
+            curWord = examQueue.shift(); goTest();
+        } else {
+            const pool = DICT[sel.value].filter(w => (progress[w.en]?.lv || 0) < 3);
+            if(pool.length === 0) { document.getElementById('cn-hint').innerText = "本单元全掌握！"; return; }
+            curWord = pool[0]; goLearn();
+        }
+    }
+
+    function goLearn() {
+        isExam = false;
+        document.getElementById('mode-ui').innerText = "练习模式";
+        document.getElementById('cn-hint').innerText = curWord.cn;
+        document.getElementById('mnem-tip').innerText = "💡 " + curWord.t;
+        document.getElementById('mnem-tip').style.display = "block";
+        const lv = progress[curWord.en]?.lv || 0;
+        document.getElementById('stars').innerText = "★".repeat(lv) + "☆".repeat(3-lv);
+        document.getElementById('word-ui').innerText = "_ _ _";
+        document.getElementById('learn-tiles').classList.remove('hidden');
+        document.getElementById('test-area').classList.add('hidden');
+        document.getElementById('btn-next').classList.add('hidden');
+        const box = document.getElementById('learn-tiles'); box.innerHTML = "";
+        let step = 0, str = "";
+        [...curWord.p].sort(()=>Math.random()-0.5).forEach(p => {
+            const t = document.createElement('div'); t.className = 'tile'; t.innerText = p;
+            t.onclick = () => {
+                speak(p);
+                if(p === curWord.p[step]) {
+                    t.style.background = "var(--success)"; t.style.color="white";
+                    str += p; document.getElementById('word-ui').innerText = str;
+                    step++; if(step === curWord.p.length) setTimeout(goTest, 600);
+                }
+            };
+            box.appendChild(t);
+        });
+    }
+
+    function goTest() {
+        document.getElementById('mode-ui').innerText = isExam ? "⚡ 周考模式" : "练习模式";
+        document.getElementById('cn-hint').innerText = curWord.cn;
+        document.getElementById('mnem-tip').style.display = "none";
+        document.getElementById('learn-tiles').classList.add('hidden');
+        document.getElementById('test-area').classList.remove('hidden');
+        document.getElementById('word-ui').innerText = "???";
+        document.getElementById('user-in').value = ""; document.getElementById('user-in').focus();
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('btn-next').innerText = "检查拼写";
+        document.getElementById('btn-next').classList.remove('hidden');
+    }
+
+    function doCheck() {
+        const input = document.getElementById('user-in').value.trim().toLowerCase();
+        const correct = curWord.en.toLowerCase();
+        const info = progress[curWord.en] || {lv:0};
+        if(input === correct) {
+            if(isExam) score += 20; else if(info.lv < 3) { info.lv++; score += 10; }
+            document.getElementById('feedback').innerText = "🎯 拼写完全正确！";
+            document.getElementById('feedback').style.color = "var(--success)";
+            speak(curWord.en);
+        } else {
+            if(isExam) { score = Math.floor(score/2); examWrongs.push(curWord.en); info.lv = 0; }
+            else info.lv = 0;
+            document.getElementById('feedback').innerText = "❌ 拼错啦："+curWord.en;
+            document.getElementById('feedback').style.color = "var(--danger)";
+        }
+        progress[curWord.en] = info;
+        syncAll();
+        document.getElementById('btn-next').innerText = "继续";
+    }
+
+    function startExam() {
+        const m = DICT[sel.value].filter(w => (progress[w.en]?.lv || 0) >= 3);
+        if(m.length < 2) return alert("3星单词太少，无法开考！");
+        if(confirm("周考开始！错题将掉星并从荣誉墙移除。")) {
+            isExam = true; examWrongs = []; examQueue = [...m].sort(()=>Math.random()-0.5);
+            nextQuestion();
+        }
+    }
+
+    function finishExam() {
+        isExam = false;
+        let bonus = (examWrongs.length === 0) ? 100 : 0;
+        score += bonus;
+        let timeStr = new Date().toLocaleString('zh-CN', {hour12:false});
+        let res = `[${timeStr}] 单元:${sel.value} | 错:${examWrongs.length}个`;
+        if(examWrongs.length > 0) res += ` (错题: ${examWrongs.join(', ')})`;
+        else res += " (🏆 全对奖励100分)";
+        examLogs.push(res);
+        syncAll();
+        alert(bonus > 0 ? "🏆 全对！奖励100分！" : "结束。错题已掉星并移出荣誉墙。");
+        initUnit();
+    }
+
+    function renderShop() {
+        const c = document.getElementById('shop-container');
+        c.innerHTML = shopItems.map((it, idx) => `<div class="item-box"><div style="font-weight:bold;">${it.name}</div><div style="color:var(--danger);font-weight:bold;margin:5px 0;">${it.price}⭐</div><button class="btn-main" style="padding:8px;font-size:14px;background:var(--success)" onclick="buyItem(${idx})">兑换</button></div>`).join('');
+    }
+
+    // --- 启动 ---
+    function initUnit() { syncAll(); nextQuestion(); }
+    setInterval(() => {
+        let today = new Date().toLocaleDateString();
+        timeLog[today] = (timeLog[today] || 0) + 1;
+        localStorage.setItem('f5_time', JSON.stringify(timeLog));
+        document.getElementById('today-min').innerText = Math.floor(timeLog[today]/60);
+        let total = Object.values(timeLog).reduce((a,b)=>a+b, 0);
+        document.getElementById('total-hr').innerText = (total/3600).toFixed(1);
+    }, 1000);
+    function speak(t) { window.speechSynthesis.cancel(); const m=new SpeechSynthesisUtterance(t); m.lang='en-US'; window.speechSynthesis.speak(m); }
+    function speakCur() { if(curWord) speak(curWord.en); }
+    function handleBtn() { if(document.getElementById('btn-next').innerText === "继续") nextQuestion(); else doCheck(); }
+    const sel = document.getElementById('unit-sel');
+    Object.keys(DICT).forEach(u => sel.add(new Option(u,u)));
+    window.onload = initUnit;
+</script>
+</body>
+</html>
